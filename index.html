@@ -12,62 +12,63 @@
   <h2>Task List</h2>
   <ul id="taskList"></ul>
 
-  <script type="module">
-    import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js/+esm"
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
-    const supabase = createClient(
+  <script>
+    const supabaseClient = window.supabase.createClient(
       "https://hfqvbyghdxcrftiqfymf.supabase.co",
       "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImhmcXZieWdoZHhjcmZ0aXFmeW1mIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzE5MzAxNjgsImV4cCI6MjA4NzUwNjE2OH0.hihG9BrfEgRDzySbZmIHAquAIf9D4-V3JuVsGTSyeYY"
     );
 
     async function loadTasks() {
-      const { data } = await supabase
+      const { data, error } = await supabaseClient
         .from("tasks")
-        .select("*")
-        .order("created_at", { ascending: false });
+        .select("*");
+
+      if (error) {
+        console.error(error);
+        return;
+      }
 
       const list = document.getElementById("taskList");
       list.innerHTML = "";
 
       data.forEach(task => {
         const li = document.createElement("li");
-
         li.innerHTML = `
           ${task.title}
           <button onclick="deleteTask('${task.id}')">Delete</button>
           <button onclick="editTask('${task.id}', '${task.title}')">Edit</button>
         `;
-
         list.appendChild(li);
       });
     }
 
-    window.addTask = async function () {
+    async function addTask() {
       const title = document.getElementById("taskInput").value;
+      if (!title) return;
 
-      await supabase.from("tasks").insert([{ title }]);
-
+      await supabaseClient.from("tasks").insert([{ title }]);
       document.getElementById("taskInput").value = "";
       loadTasks();
-    };
+    }
 
-    window.deleteTask = async function (id) {
-      await supabase.from("tasks").delete().eq("id", id);
+    async function deleteTask(id) {
+      await supabaseClient.from("tasks").delete().eq("id", id);
       loadTasks();
-    };
+    }
 
-    window.editTask = async function (id, oldTitle) {
+    async function editTask(id, oldTitle) {
       const newTitle = prompt("Edit task:", oldTitle);
+      if (!newTitle) return;
 
-      if (newTitle) {
-        await supabase
-          .from("tasks")
-          .update({ title: newTitle })
-          .eq("id", id);
+      await supabaseClient
+        .from("tasks")
+        .update({ title: newTitle })
+        .eq("id", id);
 
-        loadTasks();
-      }
-    };
+      loadTasks();
+    }
 
     loadTasks();
   </script>
