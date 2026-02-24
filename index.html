@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>CRUD Demo</title>
+</head>
+<body>
+
+  <h2>Add Task</h2>
+  <input type="text" id="taskInput" placeholder="Enter task" />
+  <button onclick="addTask()">Add</button>
+
+  <h2>Task List</h2>
+  <ul id="taskList"></ul>
+
+  <script type="module">
+    import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js/+esm"
+
+    const supabase = createClient(
+      "https://hfqvbyghdxcrftiqfymf.supabase.co",
+      "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImhmcXZieWdoZHhjcmZ0aXFmeW1mIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzE5MzAxNjgsImV4cCI6MjA4NzUwNjE2OH0.hihG9BrfEgRDzySbZmIHAquAIf9D4-V3JuVsGTSyeYY"
+    );
+
+    async function loadTasks() {
+      const { data } = await supabase
+        .from("tasks")
+        .select("*")
+        .order("created_at", { ascending: false });
+
+      const list = document.getElementById("taskList");
+      list.innerHTML = "";
+
+      data.forEach(task => {
+        const li = document.createElement("li");
+
+        li.innerHTML = `
+          ${task.title}
+          <button onclick="deleteTask('${task.id}')">Delete</button>
+          <button onclick="editTask('${task.id}', '${task.title}')">Edit</button>
+        `;
+
+        list.appendChild(li);
+      });
+    }
+
+    window.addTask = async function () {
+      const title = document.getElementById("taskInput").value;
+
+      await supabase.from("tasks").insert([{ title }]);
+
+      document.getElementById("taskInput").value = "";
+      loadTasks();
+    };
+
+    window.deleteTask = async function (id) {
+      await supabase.from("tasks").delete().eq("id", id);
+      loadTasks();
+    };
+
+    window.editTask = async function (id, oldTitle) {
+      const newTitle = prompt("Edit task:", oldTitle);
+
+      if (newTitle) {
+        await supabase
+          .from("tasks")
+          .update({ title: newTitle })
+          .eq("id", id);
+
+        loadTasks();
+      }
+    };
+
+    loadTasks();
+  </script>
+
+</body>
+</html>
